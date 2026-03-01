@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cortex Capture Overlay</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: transparent;
+            cursor: crosshair;
+            font-family: 'Segoe UI', sans-serif;
+            user-select: none;
+        }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 9998;
+        }
+
+        #selection {
+            position: fixed;
+            border: 2px solid #8b5cf6;
+            background: rgba(139, 92, 246, 0.08);
+            z-index: 9999;
+            display: none;
+            box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.3), 0 0 20px rgba(139, 92, 246, 0.2);
+        }
+
+        #selection::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border: 2px solid #8b5cf6;
+            border-radius: 0;
+            animation: pulse-border 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-border {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        #dimensions {
+            position: fixed;
+            padding: 4px 10px;
+            background: rgba(10, 10, 15, 0.9);
+            color: #c4b5fd;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 4px;
+            z-index: 10000;
+            display: none;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            letter-spacing: 0.5px;
+            font-family: 'Consolas', 'Courier New', monospace;
+        }
+
+        #instructions {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            z-index: 10001;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        #instructions span {
+            color: #c4b5fd;
+            font-weight: 700;
+        }
+
+        #instructions .shortcut {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 4px;
+            font-size: 13px;
+            margin: 0 2px;
+        }
+
+        #hidden-video {
+            display: none;
+        }
+
+        #hidden-canvas {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="overlay"></div>
+    <div id="selection"></div>
+    <div id="dimensions"></div>
+    <div id="instructions">
+        Click and drag to select a region &nbsp;•&nbsp; Press <span class="shortcut">ESC</span> to cancel
+    </div>
+    <video id="hidden-video"></video>
+    <canvas id="hidden-canvas"></canvas>
+
+    <script>
+        const overlay = document.getElementById('overlay');
+        const selection = document.getElementById('selection');
+        const dimensions = document.getElementById('dimensions');
+        const instructions = document.getElementById('instructions');
+        const video = document.getElementById('hidden-video');
+        const canvas = document.getElementById('hidden-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let isDrawing = false;
+        let startX = 0, startY = 0;
+        let sourceId = null;
+        let scaleFactor = 1;
+        let screenStream = null;
+
+        // Receive capture source from main process
+        window.cortex.onCaptureSource(async (data) => {
+            sourceId = data.sourceId;
+            scaleFactor = data.scaleFactor || 1;
+
+            try {
+                screenStream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        mandatory: {
+                            chromeMediaSource: 'desktop',
+                            chromeMediaSourceId: sourceId,
+                            minWidth: data.width,
+                            minHeight: data.height,
+                            maxWidth: data.width * scaleFactor,
+                            maxHeight: data.height * scaleFactor,
+                        }
+                    }
+                });
+                video.srcObject = screenStream;
+                await video.play();
+            } catch (err) {
+                console.error('Failed to get screen stream:', err);
+                window.cortex.sendOverlayCancel();
+            }
+        });
+
+        // Mouse events for region selection
+        document.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            isDrawing = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            selection.style.display = 'block';
+            instructions.style.display = 'none';
+            selection.style.left = startX + 'px';
+            selection.style.top = startY + 'px';
+            selection.style.width = '0px';
+            selection.style.height = '0px';
+            dimensions.style.display = 'block';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            const currentX = e.clientX;
+            const currentY = e.clientY;
+            const x = Math.min(startX, currentX);
+            const y = Math.min(startY, currentY);
+            const w = Math.abs(currentX - startX);
+            const h = Math.abs(currentY - startY);
+
+            selection.style.left = x + 'px';
+            selection.style.top = y + 'px';
+            selection.style.width = w + 'px';
+            selection.style.height = h + 'px';
+
+            dimensions.textContent = `${Math.round(w * scaleFactor)} × ${Math.round(h * scaleFactor)}`;
+            dimensions.style.left = (x + w + 8) + 'px';
+            dimensions.style.top = (y + h + 8) + 'px';
+        });
+
+        document.addEventListener('mouseup', async (e) => {
+            if (!isDrawing) return;
+            isDrawing = false;
+
+            const endX = e.clientX;
+            const endY = e.clientY;
+            const x = Math.min(startX, endX);
+            const y = Math.min(startY, endY);
+            const w = Math.abs(endX - startX);
+            const h = Math.abs(endY - startY);
+
+            if (w < 10 || h < 10) {
+                // Too small, cancel
+                selection.style.display = 'none';
+                dimensions.style.display = 'none';
+                instructions.style.display = 'block';
+                return;
+            }
+
+            // Capture the selected region from the video stream
+            try {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0);
+
+                // Crop to selected region (accounting for scale factor)
+                const cropCanvas = document.createElement('canvas');
+                const cropCtx = cropCanvas.getContext('2d');
+                const sx = x * scaleFactor;
+                const sy = y * scaleFactor;
+                const sw = w * scaleFactor;
+                const sh = h * scaleFactor;
+                cropCanvas.width = sw;
+                cropCanvas.height = sh;
+                cropCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+                const imageDataUrl = cropCanvas.toDataURL('image/png');
+
+                // Stop stream
+                if (screenStream) {
+                    screenStream.getTracks().forEach(t => t.stop());
+                }
+
+                // Send to main process
+                window.cortex.sendRegionSelected({
+                    imageDataUrl,
+                    region: { x, y, width: w, height: h }
+                });
+
+                // Play shutter sound if enabled
+                const settings = await window.cortex.getSettings();
+                if (settings && settings.captureSound) {
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        oscillator.type = 'square';
+                        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                        oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                        gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioCtx.destination);
+                        oscillator.start();
+                        oscillator.stop(audioCtx.currentTime + 0.1);
+                    } catch (e) { console.error('Sound failed', e); }
+                }
+            } catch (err) {
+                console.error('Failed to capture region:', err);
+                window.cortex.sendOverlayCancel();
+            }
+        });
+
+        // ESC to cancel
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (screenStream) {
+                    screenStream.getTracks().forEach(t => t.stop());
+                }
+                window.cortex.sendOverlayCancel();
+            }
+        });
+    </script>
+</body>
+
+</html>

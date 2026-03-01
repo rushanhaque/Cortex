@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cortex — Cognitive Capture Engine</title>
+  <meta name="description" content="Replace screenshots with intelligent, actionable captures powered by AI.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/design-system.css">
+  <link rel="stylesheet" href="/src/styles/app.css">
+  <script src="https://js.puter.com/v2/" defer></script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Title Bar -->
+    <div class="titlebar" id="titlebar">
+      <div class="titlebar-drag">
+        <button class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Menu" style="-webkit-app-region: no-drag;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="titlebar-brand">
+          <span class="titlebar-logo">🧠</span>
+          <span class="titlebar-title">Cortex</span>
+        </div>
+      </div>
+      <div class="titlebar-controls">
+        <button class="titlebar-btn" id="btn-minimize" aria-label="Minimize">
+          <svg width="12" height="12" viewBox="0 0 12 12">
+            <rect y="5" width="12" height="2" rx="1" fill="currentColor" />
+          </svg>
+        </button>
+        <button class="titlebar-btn" id="btn-maximize" aria-label="Maximize">
+          <svg width="12" height="12" viewBox="0 0 12 12">
+            <rect x="1" y="1" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" />
+          </svg>
+        </button>
+        <button class="titlebar-btn titlebar-btn-close" id="btn-close" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12">
+            <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-nav">
+        <button class="sidebar-btn active" data-view="dashboard" id="nav-dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="sidebar-btn" data-view="stats" id="nav-stats">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 20V10M12 20V4M6 20v-6" />
+          </svg>
+          <span>Analytics</span>
+        </button>
+        <button class="sidebar-btn" data-view="settings" id="nav-settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+      <div class="sidebar-footer">
+        <button class="sidebar-capture-btn" id="btn-capture">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+          <span>Capture</span>
+        </button>
+        <a href="https://www.rushanhaque.online" target="_blank" class="nametag" title="Visit Developer Website">
+          developed by <span>rushan haque</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <!-- Views are rendered here by JS -->
+    </main>
+
+    <!-- Classification Panel (overlay after capture) -->
+    <div class="classification-overlay" id="classification-overlay" style="display:none;">
+      <div class="classification-panel glass-panel">
+        <div class="classification-header">
+          <h2>🧠 Cortex Analysis</h2>
+          <p class="classification-subtitle">AI is analyzing your capture...</p>
+        </div>
+        <div class="classification-preview">
+          <img id="classification-image" src="" alt="Capture preview">
+        </div>
+        <div class="classification-ai-result" id="classification-ai-result" style="display:none;">
+          <div class="ai-suggestion">
+            <span class="ai-label">AI Suggests:</span>
+            <span class="ai-category-badge" id="ai-suggested-category"></span>
+            <span class="ai-title" id="ai-suggested-title"></span>
+          </div>
+        </div>
+        <div class="classification-categories" id="classification-categories">
+          <button class="category-btn" data-category="buy-later">
+            <span class="category-icon">🛒</span>
+            <span class="category-label">Buy Later</span>
+          </button>
+          <button class="category-btn" data-category="todo">
+            <span class="category-icon">📋</span>
+            <span class="category-label">To-Do</span>
+          </button>
+          <button class="category-btn" data-category="idea">
+            <span class="category-icon">💡</span>
+            <span class="category-label">Idea</span>
+          </button>
+          <button class="category-btn" data-category="read-later">
+            <span class="category-icon">📖</span>
+            <span class="category-label">Read Later</span>
+          </button>
+          <button class="category-btn" data-category="inspiration">
+            <span class="category-icon">🎨</span>
+            <span class="category-label">Inspiration</span>
+          </button>
+          <button class="category-btn" data-category="code">
+            <span class="category-icon">💻</span>
+            <span class="category-label">Code</span>
+          </button>
+          <button class="category-btn" data-category="ephemeral">
+            <span class="category-icon">🗑️</span>
+            <span class="category-label">Ephemeral</span>
+          </button>
+        </div>
+        <div class="classification-fields">
+          <input type="text" class="glass-input" id="capture-title" placeholder="Title (AI will auto-fill)">
+          <input type="text" class="glass-input" id="capture-tags" placeholder="Tags (comma separated)"
+            style="margin-top:var(--space-2);">
+          <div class="priority-selector">
+            <span class="priority-label">Priority:</span>
+            <button class="priority-btn" data-priority="low">Low</button>
+            <button class="priority-btn active" data-priority="medium">Medium</button>
+            <button class="priority-btn" data-priority="high">High</button>
+            <button class="priority-btn" data-priority="critical">Critical</button>
+          </div>
+        </div>
+        <div class="classification-actions">
+          <button class="btn btn-secondary" id="classification-cancel">Cancel</button>
+          <button class="btn btn-primary" id="classification-save">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            Save Capture
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toast-container"></div>
+  </div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+
+</html>
